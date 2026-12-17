@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кешірші</title>
+<style>
+:root{color-scheme:light;--bg:#fdb6c8;--ink:#111;--yes:#1f9a22;--no:#d70d0d;--heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 29'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.35' cy='.28' r='.85'%3E%3Cstop offset='0' stop-color='%23ff9db3'/%3E%3Cstop offset='.5' stop-color='%23f2365d'/%3E%3Cstop offset='1' stop-color='%23c20b3b'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M16 29C6 21 0 15.5 0 8.6 0 3.8 3.8 0 8.4 0c3.2 0 6 1.8 7.6 4.4C17.6 1.8 20.4 0 23.6 0 28.2 0 32 3.8 32 8.6 32 15.5 26 21 16 29z'/%3E%3C/svg%3E")}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 16px/1.3 Arial,"Helvetica Neue",Helvetica,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+main{position:relative;z-index:1;min-height:100%;display:grid;place-items:center;padding:24px 16px;text-align:center}
+h1{font-size:clamp(26px,5.4vw,44px);line-height:1.1;margin:0 0 .35em}
+p{font-size:clamp(15px,2.4vw,20px);margin:0 0 1.1em}
+.row{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap}
+button{font:inherit;color:#fff;border:0;border-radius:5px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible{outline:3px solid #111;outline-offset:3px}
+#yes{--n:0;background:var(--yes);font-size:min(calc(17px + var(--n) * 4.5px),19vmin);padding:.55em 1.2em;box-shadow:0 3px 0 #146f17;transition:font-size .18s ease-out}
+#yes:hover{filter:brightness(1.08)}
+#no{background:var(--no);font-size:17px;padding:.55em 1.2em;box-shadow:0 3px 0 #9c0808;min-height:44px;z-index:3}
+#no.free{position:fixed;margin:0}
+#done[hidden],#q[hidden],#no[hidden]{display:none}
+.hi{display:inline-block;width:.95em;height:.86em;background:var(--heart) center/contain no-repeat;vertical-align:-.05em;margin-left:.25em}
+#hearts{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#hearts i{position:absolute;top:0;background:var(--heart) center/contain no-repeat;will-change:transform}
+</style>
+
+<main>
+  <div>
+    <section id="q">
+      <h1>Жансая мені кешірші</h1>
+      <p>кешіресің бе?</p>
+      <div class="row">
+        <button id="yes" type="button">Иә</button>
+        <button id="no" type="button">Жоқ</button>
+      </div>
+    </section>
+    <section id="done" hidden>
+      <h1>Рахмет!<span class="hi" aria-hidden="true"></span></h1>
+      <p>Мен сені жақсы көремін</p>
+    </section>
+  </div>
+</main>
+<div id="hearts" aria-hidden="true"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const yes=$('yes'),no=$('no'),q=$('q'),done=$('done'),layer=$('hearts');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let n=0,said=false,last=0;
+
+const grow=()=>yes.style.setProperty('--n',n);
+
+const place=(px,py)=>{
+  no.classList.add('free');
+  const w=no.offsetWidth,h=no.offsetHeight,W=innerWidth,H=innerHeight,m=10;
+  const y=yes.getBoundingClientRect();
+  let best=null;
+  for(let k=0;k<40;k++){
+    const x=m+Math.random()*Math.max(1,W-w-2*m),t=m+Math.random()*Math.max(1,H-h-2*m);
+    const hitsYes=x<y.right+12&&x+w>y.left-12&&t<y.bottom+12&&t+h>y.top-12;
+    const nearPtr=Math.hypot(x+w/2-px,t+h/2-py)<Math.max(w,h)*1.6;
+    best={x,t};
+    if(!hitsYes&&!nearPtr)break;
+  }
+  no.style.left=best.x+'px';no.style.top=best.t+'px';
+};
+
+const dodge=(px=-9999,py=-9999)=>{
+  if(said)return;
+  last=Date.now();n++;grow();place(px,py);
+};
+
+no.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')dodge(e.clientX,e.clientY)});
+no.addEventListener('pointerdown',e=>{e.preventDefault();dodge(e.clientX,e.clientY)});
+no.addEventListener('click',e=>{e.preventDefault();if(Date.now()-last>400)dodge()});
+addEventListener('resize',()=>{if(no.classList.contains('free')&&!said)place()});
+
+const heart=big=>{
+  if(layer.childElementCount>140)return;
+  const s=document.createElement('i'),z=(big?16:14)+Math.random()*(big?24:14);
+  s.style.width=z+'px';s.style.height=z*.9+'px';
+  s.style.left=Math.random()*100+'%';
+  layer.append(s);
+  if(reduce){s.style.top=Math.random()*90+'%';return}
+  const H=innerHeight,dx=Math.random()*70-35,r=Math.random()*36-18,d=(big?4500:6500)+Math.random()*4000;
+  const a=s.animate([
+    {transform:`translate(0,${-z-10}px) rotate(${r}deg)`},
+    {transform:`translate(${dx}px,${H*.5}px) rotate(${-r}deg)`},
+    {transform:`translate(${-dx/2}px,${H+z+10}px) rotate(${r}deg)`}
+  ],{duration:d,easing:'linear',delay:big?Math.random()*900:0});
+  a.onfinish=()=>s.remove();
+};
+
+const success=()=>{
+  said=true;q.hidden=true;no.hidden=true;done.hidden=false;
+  if(reduce)layer.textContent='';
+  for(let k=0;k<(reduce?30:45);k++)heart(true);
+};
+yes.addEventListener('click',success);
+
+const tick=()=>{if(!reduce){heart(said);setTimeout(tick,said?150:1100)}};
+
+const start=d=>{
+  if(reduce)for(let k=0;k<6;k++)heart(false);
+  tick();
+};
+start({});
+}
+</script>
+</body>
